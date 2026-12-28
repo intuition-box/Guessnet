@@ -229,9 +229,8 @@ const Home: NextPage = () => {
 
     console.log("✅ VALIDATION PASSED: Market exists in Ponder data:", selectedMarketData);
 
+    const toastId = notification.loading("Placing bet...");
     try {
-      notification.loading("Placing bet...");
-
       console.log("🎯 Placing real bet with VALIDATED market:", {
         marketAddress: selectedMarket,
         betType: betType, // 0 = ABOVE, 1 = BELOW
@@ -253,7 +252,7 @@ const Home: NextPage = () => {
 
       console.log("✅ Transaction completed:", result);
 
-      notification.remove(); // Remove loading notification
+      notification.remove(toastId); // Remove loading notification
       notification.success(`🎯 Real bet placed: ${betAmount} ETH on ${betType === 0 ? "ABOVE" : "BELOW"} threshold!`);
       setBetAmount("");
       setSelectedMarket("");
@@ -264,7 +263,7 @@ const Home: NextPage = () => {
       }, 3000);
     } catch (error: any) {
       console.error("Bet placement error:", error);
-      notification.remove(); // Remove loading notification
+      notification.remove(toastId); // Remove loading notification
       notification.error(`Failed to place bet: ${error.shortMessage || error.message || error}`);
     }
   };

@@ -128,9 +128,8 @@ function MyBetsContent() {
       return;
     }
 
+    const toastId = notification.loading("Claiming winnings...");
     try {
-      notification.loading("Claiming winnings...");
-
       // Import the ABI for TransactionPredictionMarket
       let TransactionPredictionMarketABI;
       try {
@@ -152,7 +151,7 @@ function MyBetsContent() {
 
       console.log("✅ Winnings claimed:", result);
 
-      notification.remove();
+      notification.remove(toastId);
       notification.success("🎉 Winnings claimed successfully!");
 
       // Update the bet status - mark as claimed
@@ -161,7 +160,7 @@ function MyBetsContent() {
       );
     } catch (error: any) {
       console.error("Claim winnings error:", error);
-      notification.remove();
+      notification.remove(toastId);
       notification.error(`Failed to claim winnings: ${error.shortMessage || error.message || error}`);
     }
   };

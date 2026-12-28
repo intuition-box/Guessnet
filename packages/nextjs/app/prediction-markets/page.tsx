@@ -64,7 +64,7 @@ export default function PredictionMarkets() {
   const { data: factoryMarketInfo } = useScaffoldReadContract({
     contractName: "PredictionMarketFactory",
     functionName: "getMarketInfoByAddress",
-    args: firstMarketAddress ? [firstMarketAddress] : undefined,
+    args: [firstMarketAddress],
     enabled: !!firstMarketAddress,
   });
 

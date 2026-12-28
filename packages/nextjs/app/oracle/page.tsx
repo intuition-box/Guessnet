@@ -99,15 +99,13 @@ export default function OraclePage() {
                     <tr className="hover:bg-gray-50">
                       <td className="font-bold text-gray-900">🔮 Oracle</td>
                       <td className="font-mono text-gray-900">
-                        {currentTransactionData && currentTransactionData.totalTransactions
-                          ? formatLargeNumber(currentTransactionData.totalTransactions.toString())
+                        {currentTransactionData && currentTransactionData[0]
+                          ? formatLargeNumber(currentTransactionData[0].toString())
                           : "No data"}
                       </td>
                       <td className="text-sm text-gray-700">
-                        {currentTransactionData &&
-                        currentTransactionData.timestamp &&
-                        Number(currentTransactionData.timestamp) > 0
-                          ? formatTimestamp(Number(currentTransactionData.timestamp))
+                        {currentTransactionData && currentTransactionData[1] && Number(currentTransactionData[1]) > 0
+                          ? formatTimestamp(Number(currentTransactionData[1]))
                           : "Never"}
                       </td>
                       <td>

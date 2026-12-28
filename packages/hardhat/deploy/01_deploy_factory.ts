@@ -36,10 +36,13 @@ const deployFactory: DeployFunction = async function (hre: HardhatRuntimeEnviron
   });
 
   // Get the deployed contract to interact with it after deploying.
-  const predictionMarketFactory = await hre.ethers.getContract<PredictionMarketFactory>("PredictionMarketFactory", deployer);
+  const predictionMarketFactory = await hre.ethers.getContract<PredictionMarketFactory>(
+    "PredictionMarketFactory",
+    deployer,
+  );
   console.log("📈 PredictionMarketFactory deployed to:", await predictionMarketFactory.getAddress());
   console.log("🔮 Default Oracle set to:", await predictionMarketFactory.defaultOracle());
-  
+
   // Log some initial stats
   const stats = await predictionMarketFactory.getFactoryStats();
   console.log("📊 Factory Stats:");

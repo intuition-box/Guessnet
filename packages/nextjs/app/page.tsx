@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useScaffoldWriteContract } from "~~/hooks/scaffold-eth";
-import { EtherInput } from "~~/components/scaffold-eth";
-import { notification } from "~~/utils/scaffold-eth";
-import deployedContracts from "~~/contracts/deployedContracts";
-import { formatEther, parseEther, Address } from "viem";  
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { usePonderQuery, GET_ALL_MARKETS } from "~~/hooks/usePonderQuery";
-import { useWriteContract } from "wagmi";
-import { TransactionPredictionMarketABI } from "~~/contracts/TransactionPredictionMarketABI";
+import { useEffect, useState } from "react";
 import type { NextPage } from "next";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Address, formatEther, parseEther } from "viem";
+import { useWriteContract } from "wagmi";
+import { EtherInput } from "~~/components/scaffold-eth";
+import { TransactionPredictionMarketABI } from "~~/contracts/TransactionPredictionMarketABI";
+import deployedContracts from "~~/contracts/deployedContracts";
+import { useScaffoldWriteContract } from "~~/hooks/scaffold-eth";
+import { GET_ALL_MARKETS, usePonderQuery } from "~~/hooks/usePonderQuery";
+import { notification } from "~~/utils/scaffold-eth";
 
 interface Market {
   address: string;
@@ -43,7 +43,12 @@ const Home: NextPage = () => {
   const [isClient, setIsClient] = useState(false);
 
   // Récupérer les données des marchés depuis Ponder
-  const { data: ponderData, isLoading: isPonderLoading, error: ponderError, refetch: refetchPonder } = usePonderQuery(GET_ALL_MARKETS);
+  const {
+    data: ponderData,
+    isLoading: isPonderLoading,
+    error: ponderError,
+    refetch: refetchPonder,
+  } = usePonderQuery(GET_ALL_MARKETS);
 
   // REMOVED: getMarketDetails function - we now use only real data from MarketReader components
   // No more placeholder data, only real blockchain data
@@ -56,19 +61,19 @@ const Home: NextPage = () => {
   // Update markets with Ponder data
   useEffect(() => {
     if (!isClient) return; // Only run on client
-    
+
     console.log("🔄 Ponder data changed:", { ponderData, isPonderLoading, ponderError });
-    
+
     if (ponderData?.markets?.items) {
       console.log("🔍 RAW Ponder data:", ponderData.markets.items);
-      
+
       const ponderMarkets = ponderData.markets.items.map((market: any) => {
         console.log(`🔍 Processing market ${market.id}:`, {
           rawTransactionThreshold: market.transactionThreshold,
           typeOfThreshold: typeof market.transactionThreshold,
-          rawDescription: market.description
+          rawDescription: market.description,
         });
-        
+
         return {
           address: market.id,
           description: market.description || `Market ${market.id.slice(0, 8)}...`,
@@ -77,19 +82,22 @@ const Home: NextPage = () => {
           status: market.status === "ACTIVE" ? 0 : 1,
           totalValueLocked: BigInt(market.totalBets || 0),
           aboveBets: BigInt(market.totalAboveBets || 0),
-          belowBets: BigInt(market.totalBelowBets || 0)
+          belowBets: BigInt(market.totalBelowBets || 0),
         };
       });
-      
-      console.log(`📊 Setting markets from Ponder:`, ponderMarkets.map((m: any) => ({
-        address: m.address.slice(0, 10),
-        threshold: m.threshold.toString(),
-        description: m.description,
-        aboveBets: m.aboveBets.toString(),
-        belowBets: m.belowBets.toString(),
-        totalBets: m.totalValueLocked.toString()
-      })));
-      
+
+      console.log(
+        `📊 Setting markets from Ponder:`,
+        ponderMarkets.map((m: any) => ({
+          address: m.address.slice(0, 10),
+          threshold: m.threshold.toString(),
+          description: m.description,
+          aboveBets: m.aboveBets.toString(),
+          belowBets: m.belowBets.toString(),
+          totalBets: m.totalValueLocked.toString(),
+        })),
+      );
+
       setMarkets(ponderMarkets);
       setRefreshKey(Date.now()); // Force component refresh
     } else if (!isPonderLoading) {
@@ -102,36 +110,36 @@ const Home: NextPage = () => {
   useEffect(() => {
     const fetchApiData = async () => {
       try {
-        const response = await fetch('https://intuition-testnet.explorer.caldera.xyz/api/v2/stats');
+        const response = await fetch("https://intuition-testnet.explorer.caldera.xyz/api/v2/stats");
         const data = await response.json();
-        
+
         const totalTransactions = data?.total_transactions || "0";
-        const transactionCount = parseInt(totalTransactions.replace(/,/g, ''));
-        
+        const transactionCount = parseInt(totalTransactions.replace(/,/g, ""));
+
         setCurrentTransactions(transactionCount);
-        
+
         // Add to chart data
         const now = new Date();
         const newDataPoint: ApiDataPoint = {
           timestamp: now.toLocaleTimeString(),
-          transactions: transactionCount
+          transactions: transactionCount,
         };
-        
+
         setApiData(prev => {
           const updated = [...prev, newDataPoint].slice(-20); // Keep last 20 points
           return updated;
         });
       } catch (error) {
-        console.error('Error fetching API data:', error);
+        console.error("Error fetching API data:", error);
       }
     };
 
     // Initial fetch
     fetchApiData();
-    
+
     // Set up interval to fetch every 30 seconds
     const interval = setInterval(fetchApiData, 30000);
-    
+
     return () => clearInterval(interval);
   }, []);
 
@@ -145,57 +153,47 @@ const Home: NextPage = () => {
     }
 
     try {
-      const cleanThreshold = transactionThreshold.replace(/[\s,]/g, '');
+      const cleanThreshold = transactionThreshold.replace(/[\s,]/g, "");
       const thresholdBigInt = BigInt(parseInt(cleanThreshold));
-      const deadlineTimestamp = Math.floor(Date.now() / 1000) + (selectedHours * 3600) + 60; // Add 60 seconds buffer
-      const oracleAddress = deployedContracts?.[31337]?.PredictionMarketOracle?.address || "0x0DCd1Bf9A1b36cE34237eEaFef220932846BCD82";
-      
+      const deadlineTimestamp = Math.floor(Date.now() / 1000) + selectedHours * 3600 + 60; // Add 60 seconds buffer
+      const oracleAddress =
+        deployedContracts?.[31337]?.PredictionMarketOracle?.address || "0x0DCd1Bf9A1b36cE34237eEaFef220932846BCD82";
+
       const description = `Will Intuition have more than ${formatLargeNumber(cleanThreshold)} transactions in ${selectedHours} hours?`;
-      
+
       console.log("Creating market with params:", {
         description,
         threshold: transactionThreshold,
         thresholdBigInt: thresholdBigInt.toString(),
         deadline: deadlineTimestamp,
-        oracle: oracleAddress
+        oracle: oracleAddress,
       });
 
-      console.log("🔧 Final contract args:", [
-        description,
-        thresholdBigInt,
-        BigInt(deadlineTimestamp),
-        oracleAddress
-      ]);
+      console.log("🔧 Final contract args:", [description, thresholdBigInt, BigInt(deadlineTimestamp), oracleAddress]);
 
       console.log("💰 DEBUG Initial Liquidity:", {
         initialLiquidity,
         hasValue: !!initialLiquidity,
-        parsedValue: initialLiquidity ? parseEther(initialLiquidity) : BigInt(0)
+        parsedValue: initialLiquidity ? parseEther(initialLiquidity) : BigInt(0),
       });
 
       await createMarket({
         functionName: "createTransactionMarket",
-        args: [
-          description,
-          thresholdBigInt,
-          BigInt(deadlineTimestamp),
-          oracleAddress
-        ],
+        args: [description, thresholdBigInt, BigInt(deadlineTimestamp), oracleAddress],
         value: initialLiquidity ? parseEther(initialLiquidity) : BigInt(0),
       });
 
       notification.success("Market created successfully!");
-      
+
       // Refresh markets from Ponder
       setTimeout(() => {
         refetchPonder();
       }, 2000);
-      
+
       // Reset form
       setTransactionThreshold("");
       setSelectedHours(2);
       setInitialLiquidity("0.1");
-      
     } catch (error: any) {
       notification.error(`Failed to create market: ${error.message}`);
     }
@@ -205,10 +203,10 @@ const Home: NextPage = () => {
   const { writeContractAsync } = useWriteContract();
 
   const placeBet = async () => {
-    if (typeof window === 'undefined') {
+    if (typeof window === "undefined") {
       return;
     }
-    
+
     if (!selectedMarket || !betAmount) {
       notification.error("Please select a market and enter bet amount");
       return;
@@ -217,8 +215,11 @@ const Home: NextPage = () => {
     // VALIDATION: Check if selected market exists in Ponder data
     console.log("🔍 DEBUG - Validating market selection:");
     console.log("Selected Market:", selectedMarket);
-    console.log("All Markets from Ponder:", markets.map(m => m.address));
-    
+    console.log(
+      "All Markets from Ponder:",
+      markets.map(m => m.address),
+    );
+
     const selectedMarketData = markets.find(m => m.address === selectedMarket);
     if (!selectedMarketData) {
       console.error("❌ VALIDATION FAILED: Selected market not found in Ponder data!");
@@ -228,20 +229,19 @@ const Home: NextPage = () => {
 
     console.log("✅ VALIDATION PASSED: Market exists in Ponder data:", selectedMarketData);
 
+    const toastId = notification.loading("Placing bet...");
     try {
-      notification.loading("Placing bet...");
-      
       console.log("🎯 Placing real bet with VALIDATED market:", {
         marketAddress: selectedMarket,
         betType: betType, // 0 = ABOVE, 1 = BELOW
         amount: betAmount,
         value: parseEther(betAmount),
         marketData: selectedMarketData,
-        threshold: selectedMarketData.threshold.toString()
+        threshold: selectedMarketData.threshold.toString(),
       });
-      
+
       console.log("🔧 Using TransactionPredictionMarket ABI...");
-      
+
       const result = await writeContractAsync({
         address: selectedMarket as Address,
         abi: TransactionPredictionMarketABI,
@@ -249,77 +249,76 @@ const Home: NextPage = () => {
         args: [betType], // 0 for ABOVE_THRESHOLD, 1 for BELOW_THRESHOLD
         value: parseEther(betAmount),
       });
-      
+
       console.log("✅ Transaction completed:", result);
-      
-      notification.remove(); // Remove loading notification
-      notification.success(`🎯 Real bet placed: ${betAmount} ETH on ${betType === 0 ? 'ABOVE' : 'BELOW'} threshold!`);
+
+      notification.remove(toastId); // Remove loading notification
+      notification.success(`🎯 Real bet placed: ${betAmount} ETH on ${betType === 0 ? "ABOVE" : "BELOW"} threshold!`);
       setBetAmount("");
       setSelectedMarket("");
-      
+
       // Refresh markets from Ponder after bet
       setTimeout(() => {
         refetchPonder();
       }, 3000);
-      
     } catch (error: any) {
       console.error("Bet placement error:", error);
-      notification.remove(); // Remove loading notification
+      notification.remove(toastId); // Remove loading notification
       notification.error(`Failed to place bet: ${error.shortMessage || error.message || error}`);
     }
   };
-
 
   const formatLargeNumber = (num: string) => {
     return parseInt(num).toLocaleString();
   };
 
-
   return (
     <div className="min-h-screen bg-gray-900">
       <div className="container mx-auto px-4 py-8">
-        
         <h1 className="text-4xl font-bold text-center mb-8 text-gray-100">
           🔮 Prediction Markets - Intuition Blockchain
         </h1>
-
 
         <div className="grid lg:grid-cols-2 gap-8 mb-8">
           {/* Create Market Form */}
           <div className="card bg-white shadow-xl border border-gray-200">
             <div className="card-body">
               <h2 className="card-title text-2xl mb-4 text-gray-800">📈 Create New Market</h2>
-              
+
               <div className="form-control mb-4">
                 <label className="label">
                   <span className="label-text font-semibold text-gray-700">Transaction Threshold</span>
                 </label>
                 <input
                   type="text"
-                  placeholder={currentTransactions > 0 ? `${formatLargeNumber((currentTransactions + 50000).toString())}` : "2,850,000"}
+                  placeholder={
+                    currentTransactions > 0
+                      ? `${formatLargeNumber((currentTransactions + 50000).toString())}`
+                      : "2,850,000"
+                  }
                   className="input input-bordered bg-gray-50 border-gray-300 text-gray-800 placeholder-gray-400 focus:border-gray-500 mb-2"
                   value={transactionThreshold}
-                  onChange={(e) => setTransactionThreshold(e.target.value)}
+                  onChange={e => setTransactionThreshold(e.target.value)}
                 />
-                
+
                 {/* Quick increment buttons - Based on current real transactions */}
                 <div className="flex flex-wrap gap-1 mb-2">
                   {[
-                    { label: '+50K', value: 50000 },
-                    { label: '+10K', value: 10000 },
-                    { label: '+100K', value: 100000 },
-                    { label: '+1M', value: 1000000 },
-                    { label: '+10M', value: 10000000 },
-                    { label: '+100M', value: 100000000 }
+                    { label: "+50K", value: 50000 },
+                    { label: "+10K", value: 10000 },
+                    { label: "+100K", value: 100000 },
+                    { label: "+1M", value: 1000000 },
+                    { label: "+10M", value: 10000000 },
+                    { label: "+100M", value: 100000000 },
                   ].map(({ label, value }) => (
                     <button
                       key={label}
                       type="button"
                       className="btn btn-xs bg-white hover:bg-gray-900 hover:text-white text-gray-700 border-gray-300 transition-all duration-200"
                       onClick={() => {
-                        const currentValue = transactionThreshold ? 
-                          parseInt(transactionThreshold.replace(/[\s,]/g, '')) : 
-                          currentTransactions;
+                        const currentValue = transactionThreshold
+                          ? parseInt(transactionThreshold.replace(/[\s,]/g, ""))
+                          : currentTransactions;
                         const newValue = currentValue + value;
                         setTransactionThreshold(newValue.toLocaleString());
                       }}
@@ -328,7 +327,7 @@ const Home: NextPage = () => {
                     </button>
                   ))}
                 </div>
-                
+
                 <label className="label">
                   <span className="label-text-alt text-gray-500">Users will bet if Intuition exceeds this number</span>
                 </label>
@@ -340,9 +339,9 @@ const Home: NextPage = () => {
                 </label>
                 <div className="btn-group">
                   {[1, 2, 5, 12, 24].map(hours => (
-                    <button 
+                    <button
                       key={hours}
-                      className={`btn ${selectedHours === hours ? 'bg-gray-900 border-gray-900 text-white hover:bg-black' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-800 hover:text-white hover:border-gray-800'} transition-all duration-200`}
+                      className={`btn ${selectedHours === hours ? "bg-gray-900 border-gray-900 text-white hover:bg-black" : "bg-white border-gray-300 text-gray-700 hover:bg-gray-800 hover:text-white hover:border-gray-800"} transition-all duration-200`}
                       onClick={() => setSelectedHours(hours)}
                     >
                       +{hours}h
@@ -355,17 +354,15 @@ const Home: NextPage = () => {
                 <label className="label">
                   <span className="label-text font-semibold text-gray-700">Initial Liquidity (Optional)</span>
                 </label>
-                <EtherInput
-                  value={initialLiquidity}
-                  onChange={setInitialLiquidity}
-                  placeholder="0.1"
-                />
+                <EtherInput value={initialLiquidity} onChange={setInitialLiquidity} placeholder="0.1" />
                 <label className="label">
-                  <span className="label-text-alt text-gray-500">Add ETH to provide initial liquidity to your market</span>
+                  <span className="label-text-alt text-gray-500">
+                    Add ETH to provide initial liquidity to your market
+                  </span>
                 </label>
               </div>
 
-              <button 
+              <button
                 className="btn bg-violet-200 hover:bg-violet-300 hover:shadow-lg hover:scale-105 text-gray-900 border-violet-200 hover:border-violet-300 btn-block transition-all duration-200 font-bold"
                 onClick={createMarketReal}
                 disabled={!transactionThreshold || !selectedHours}
@@ -379,7 +376,7 @@ const Home: NextPage = () => {
           <div className="card bg-white shadow-xl border border-gray-200">
             <div className="card-body">
               <h2 className="card-title text-2xl mb-4 text-gray-800">📊 Live Transaction Data</h2>
-              
+
               <div className="stats stats-vertical lg:stats-horizontal bg-gray-100 text-gray-800 shadow mb-4">
                 <div className="stat">
                   <div className="stat-title text-gray-600">Current Transactions</div>
@@ -392,25 +389,16 @@ const Home: NextPage = () => {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={apiData}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis 
-                      dataKey="timestamp" 
-                      tick={{ fontSize: 12 }}
-                      angle={-45}
-                      textAnchor="end"
-                      height={80}
+                    <XAxis dataKey="timestamp" tick={{ fontSize: 12 }} angle={-45} textAnchor="end" height={80} />
+                    <YAxis tick={{ fontSize: 12 }} tickFormatter={value => formatLargeNumber(value.toString())} />
+                    <Tooltip
+                      formatter={value => [formatLargeNumber(value.toString()), "Transactions"]}
+                      labelFormatter={label => `Time: ${label}`}
                     />
-                    <YAxis 
-                      tick={{ fontSize: 12 }}
-                      tickFormatter={(value) => formatLargeNumber(value.toString())}
-                    />
-                    <Tooltip 
-                      formatter={(value) => [formatLargeNumber(value.toString()), 'Transactions']}
-                      labelFormatter={(label) => `Time: ${label}`}
-                    />
-                    <Line 
-                      type="monotone" 
-                      dataKey="transactions" 
-                      stroke="#2563eb" 
+                    <Line
+                      type="monotone"
+                      dataKey="transactions"
+                      stroke="#2563eb"
                       strokeWidth={2}
                       dot={{ r: 4 }}
                       activeDot={{ r: 6 }}
@@ -427,11 +415,9 @@ const Home: NextPage = () => {
           <div className="card-body">
             <div className="flex justify-between items-center mb-4">
               <h2 className="card-title text-2xl text-gray-800">💰 Latest Active Markets</h2>
-              <div className="text-sm text-gray-500">
-                Sorted by creation date
-              </div>
+              <div className="text-sm text-gray-500">Sorted by creation date</div>
             </div>
-            
+
             {!isClient ? (
               <div className="text-center py-8">
                 <div className="loading loading-spinner loading-lg mb-4 text-blue-500"></div>
@@ -468,7 +454,7 @@ const Home: NextPage = () => {
                     {markets
                       .filter(market => market.status === 0)
                       .sort((a, b) => Number(b.deadline) - Number(a.deadline))
-                      .map((market) => (
+                      .map(market => (
                         <tr key={market.address} className="border-gray-200 hover:bg-gray-50">
                           {/* Market Info */}
                           <td className="p-4">
@@ -479,9 +465,7 @@ const Home: NextPage = () => {
                               <div className="text-xs text-gray-600">
                                 at {new Date(Number(market.deadline) * 1000).toLocaleTimeString()}
                               </div>
-                              <div className="text-xs text-gray-500 font-mono">
-                                {market.address.slice(0, 10)}...
-                              </div>
+                              <div className="text-xs text-gray-500 font-mono">{market.address.slice(0, 10)}...</div>
                             </div>
                           </td>
 
@@ -508,16 +492,14 @@ const Home: NextPage = () => {
                             <div className="text-sm font-semibold text-gray-900">
                               {formatEther(market.totalValueLocked)} ETH
                             </div>
-                            <div className="text-xs text-gray-500">
-                              Total Pool
-                            </div>
+                            <div className="text-xs text-gray-500">Total Pool</div>
                           </td>
 
                           {/* Betting Interface */}
                           <td className="p-4">
                             <div className="flex flex-col gap-2">
                               <div className="flex gap-2">
-                                <button 
+                                <button
                                   className="btn btn-xs bg-white hover:bg-gray-900 hover:text-white text-gray-700 border-gray-300 flex-1 transition-colors duration-200"
                                   onClick={() => {
                                     setSelectedMarket(market.address);
@@ -529,7 +511,7 @@ const Home: NextPage = () => {
                                 >
                                   📈 Above
                                 </button>
-                                <button 
+                                <button
                                   className="btn btn-xs bg-white hover:bg-gray-900 hover:text-white text-gray-700 border-gray-300 flex-1 transition-colors duration-200"
                                   onClick={() => {
                                     setSelectedMarket(market.address);
@@ -546,14 +528,14 @@ const Home: NextPage = () => {
                                 <div className="flex-1">
                                   <EtherInput
                                     value={selectedMarket === market.address ? betAmount : "0.01"}
-                                    onChange={(value) => {
+                                    onChange={value => {
                                       setSelectedMarket(market.address);
                                       setBetAmount(value);
                                     }}
                                     placeholder="0.01"
                                   />
                                 </div>
-                                <button 
+                                <button
                                   className="btn btn-xs bg-violet-200 hover:bg-violet-300 hover:text-gray-900 text-gray-700 border-violet-200 hover:border-violet-300 transition-colors duration-200"
                                   onClick={() => {
                                     if (selectedMarket === market.address && betAmount) {
@@ -577,9 +559,7 @@ const Home: NextPage = () => {
                               <div className="text-xs text-gray-600">
                                 {new Date(Number(market.deadline) * 1000).toLocaleTimeString()}
                               </div>
-                              <div className="badge badge-sm bg-violet-200 text-gray-900 border-violet-200">
-                                Active
-                              </div>
+                              <div className="badge badge-sm bg-violet-200 text-gray-900 border-violet-200">Active</div>
                             </div>
                           </td>
                         </tr>
@@ -597,7 +577,7 @@ const Home: NextPage = () => {
             <div className="flex justify-between items-center mb-4">
               <h2 className="card-title text-2xl text-gray-800">🏪 Active Markets</h2>
               <div className="flex gap-2">
-                <button 
+                <button
                   className="btn btn-sm bg-white hover:bg-gray-900 hover:text-white text-gray-700 border-gray-300 transition-all duration-200"
                   onClick={() => {
                     console.log("🧹 CLEARING OLD MARKETS");
@@ -608,7 +588,7 @@ const Home: NextPage = () => {
                 >
                   🧹 Clear Old Markets
                 </button>
-                <button 
+                <button
                   className="btn btn-sm bg-white hover:bg-gray-900 hover:text-white text-gray-700 border-gray-300 transition-all duration-200"
                   onClick={() => {
                     console.log("🔄 Debug: Current markets state:", markets);
@@ -622,7 +602,7 @@ const Home: NextPage = () => {
                 </button>
               </div>
             </div>
-            
+
             {!isClient ? (
               <div className="text-center py-8">
                 <div className="loading loading-spinner loading-lg mb-4 text-blue-500"></div>
@@ -666,25 +646,22 @@ const Home: NextPage = () => {
                       <tr key={idx} className="border-gray-200 hover:bg-gray-50">
                         <td>
                           <div className="font-semibold text-gray-900">
-                            {formatLargeNumber(market.threshold.toString())} transactions at {new Date(Number(market.deadline) * 1000).toLocaleTimeString()}
+                            {formatLargeNumber(market.threshold.toString())} transactions at{" "}
+                            {new Date(Number(market.deadline) * 1000).toLocaleTimeString()}
                           </div>
-                          <div className="text-xs text-gray-600 font-mono">
-                            {market.address.slice(0, 10)}...
-                          </div>
+                          <div className="text-xs text-gray-600 font-mono">{market.address.slice(0, 10)}...</div>
                         </td>
                         <td>
-                          <span className="text-gray-900">
-                            {formatEther(market.aboveBets)} ETH
-                          </span>
+                          <span className="text-gray-900">{formatEther(market.aboveBets)} ETH</span>
                         </td>
                         <td>
-                          <span className="text-gray-900">
-                            {formatEther(market.belowBets)} ETH
-                          </span>
+                          <span className="text-gray-900">{formatEther(market.belowBets)} ETH</span>
                         </td>
                         <td>
-                          <span className={`badge ${market.status === 0 ? 'bg-violet-200 text-gray-900' : 'bg-gray-100 text-gray-800'}`}>
-                            {market.status === 0 ? 'Active' : 'Resolved'}
+                          <span
+                            className={`badge ${market.status === 0 ? "bg-violet-200 text-gray-900" : "bg-gray-100 text-gray-800"}`}
+                          >
+                            {market.status === 0 ? "Active" : "Resolved"}
                           </span>
                         </td>
                       </tr>

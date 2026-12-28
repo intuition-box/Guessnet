@@ -47,7 +47,10 @@ const deployOracle: DeployFunction = async function (hre: HardhatRuntimeEnvironm
   console.log("📊 Oracle Stats:");
   console.log("  - Total Markets Resolved:", (await oracle.totalMarketsResolved()).toString());
   console.log("  - Total Funds Distributed:", hre.ethers.formatEther(await oracle.totalFundsDistributed()), "ETH");
-  console.log("  - Authorized Resolvers:", (await oracle.authorizedResolvers(deployer)) ? "deployer authorized" : "no resolvers");
+  console.log(
+    "  - Authorized Resolvers:",
+    (await oracle.authorizedResolvers(deployer)) ? "deployer authorized" : "no resolvers",
+  );
 
   // Set environment variables for the Oracle service
   console.log("\n💡 To start the Oracle service, use these addresses:");

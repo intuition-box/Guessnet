@@ -15,10 +15,12 @@ export default function ClientOnly({ children, fallback }: ClientOnlyProps) {
   }, []);
 
   if (!hasMounted) {
-    return fallback || (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="loading loading-spinner loading-lg text-violet-400"></div>
-      </div>
+    return (
+      fallback || (
+        <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+          <div className="loading loading-spinner loading-lg text-violet-400"></div>
+        </div>
+      )
     );
   }
 

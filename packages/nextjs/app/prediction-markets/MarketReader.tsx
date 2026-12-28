@@ -1,40 +1,9 @@
 "use client";
 
-import { useReadContract } from "wagmi";
-import { Address } from "viem";
 import React from "react";
+import { Address } from "viem";
+import { useReadContract } from "wagmi";
 import { TransactionPredictionMarketABI } from "~~/contracts/TransactionPredictionMarketABI";
-
-// Using full ABI from separate file
-const MARKET_READ_ABI = [
-  {
-    "inputs": [],
-    "name": "getMarketInfo",
-    "outputs": [
-      { "internalType": "address", "name": "creator", "type": "address" },
-      { "internalType": "address", "name": "oracle", "type": "address" },
-      { "internalType": "string", "name": "description", "type": "string" },
-      { "internalType": "uint256", "name": "threshold", "type": "uint256" },
-      { "internalType": "uint256", "name": "deadline", "type": "uint256" },
-      { "internalType": "uint256", "name": "createdAt", "type": "uint256" },
-      { "internalType": "uint8", "name": "status", "type": "uint8" },
-      { "internalType": "uint256", "name": "aboveBets", "type": "uint256" },
-      { "internalType": "uint256", "name": "belowBets", "type": "uint256" },
-      { "internalType": "uint256", "name": "bettorCount", "type": "uint256" },
-      { "internalType": "uint256", "name": "actualCount", "type": "uint256" },
-      { "internalType": "uint8", "name": "winningType", "type": "uint8" }
-    ],
-    "stateMutability": "view",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "getTotalValueLocked",
-    "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }],
-    "stateMutability": "view",
-    "type": "function"
-  }
-];
 
 interface MarketReaderProps {
   marketAddress: Address;
@@ -43,16 +12,24 @@ interface MarketReaderProps {
 
 export function MarketReader({ marketAddress, onMarketData }: MarketReaderProps) {
   // Lecture des données du marché avec l'ABI complet
-  const { data: marketInfo, error: marketInfoError, isLoading: marketInfoLoading } = useReadContract({
+  const {
+    data: marketInfo,
+    error: marketInfoError,
+    isLoading: marketInfoLoading,
+  } = useReadContract({
     address: marketAddress,
     abi: TransactionPredictionMarketABI,
-    functionName: 'getMarketInfo',
+    functionName: "getMarketInfo",
   });
 
-  const { data: totalValueLocked, error: tvlError, isLoading: tvlLoading } = useReadContract({
+  const {
+    data: totalValueLocked,
+    error: tvlError,
+    isLoading: tvlLoading,
+  } = useReadContract({
     address: marketAddress,
     abi: TransactionPredictionMarketABI,
-    functionName: 'getTotalValueLocked',
+    functionName: "getTotalValueLocked",
   });
 
   // Debug logging
@@ -64,7 +41,7 @@ export function MarketReader({ marketAddress, onMarketData }: MarketReaderProps)
       hasTotalValueLocked: !!totalValueLocked,
       marketInfoError: marketInfoError?.message,
       tvlError: tvlError?.message,
-      marketAddress: marketAddress
+      marketAddress: marketAddress,
     });
 
     // Log raw contract read results
@@ -82,18 +59,31 @@ export function MarketReader({ marketAddress, onMarketData }: MarketReaderProps)
       console.log(`📊 MarketReader RAW DATA for ${marketAddress.slice(0, 10)}...`);
       console.log("Raw marketInfo:", marketInfo);
       console.log("Raw totalValueLocked:", totalValueLocked);
-      
-      const [creator, oracle, description, threshold, deadline, createdAt, status, aboveBets, belowBets, bettorCount, actualCount, winningType] = marketInfo;
-      
+
+      const [
+        creator,
+        oracle,
+        description,
+        threshold,
+        deadline,
+        createdAt,
+        status,
+        aboveBets,
+        belowBets,
+        bettorCount,
+        actualCount,
+        winningType,
+      ] = marketInfo;
+
       console.log(`📊 PARSED DATA for ${marketAddress.slice(0, 10)}...`, {
         threshold: threshold?.toString(),
         description,
         aboveBets: aboveBets?.toString(),
         belowBets: belowBets?.toString(),
         totalValueLocked: totalValueLocked?.toString(),
-        status
+        status,
       });
-      
+
       onMarketData({
         address: marketAddress,
         creator,
@@ -108,12 +98,12 @@ export function MarketReader({ marketAddress, onMarketData }: MarketReaderProps)
         bettorCount,
         actualCount,
         winningType,
-        totalValueLocked
+        totalValueLocked,
       });
     } else if (marketInfoError || tvlError) {
       console.error(`❌ MarketReader error for ${marketAddress.slice(0, 10)}...`, {
         marketInfoError: marketInfoError?.message,
-        tvlError: tvlError?.message
+        tvlError: tvlError?.message,
       });
     }
   }, [marketInfo, totalValueLocked, marketAddress, onMarketData, marketInfoError, tvlError]);

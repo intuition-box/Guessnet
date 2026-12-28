@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { Address, formatEther } from "viem";
-import { usePonderQuery, GET_MARKET_DETAILS } from "~~/hooks/usePonderQuery";
+import { GET_MARKET_DETAILS, usePonderQuery } from "~~/hooks/usePonderQuery";
 
 interface MarketReaderProps {
   marketAddress: Address;
@@ -18,7 +18,7 @@ export function MarketReaderWithPonder({ marketAddress, onMarketData }: MarketRe
     if (data && data.market) {
       const market = data.market;
       const bets = data.bets?.items || [];
-      
+
       // Transformer les données Ponder au format attendu par le frontend
       const transformedData = {
         marketInfo: [
@@ -38,7 +38,7 @@ export function MarketReaderWithPonder({ marketAddress, onMarketData }: MarketRe
         tvl: market.totalBets,
         bets: bets,
       };
-      
+
       onMarketData(transformedData);
     }
   }, [data, onMarketData]);
@@ -74,37 +74,27 @@ export function MarketReaderWithPonder({ marketAddress, onMarketData }: MarketRe
     <div className="card bg-base-100 shadow-xl">
       <div className="card-body">
         <h2 className="card-title">{market.description}</h2>
-        
+
         <div className="stats stats-vertical lg:stats-horizontal shadow">
           <div className="stat">
             <div className="stat-title">Total Volume</div>
-            <div className="stat-value text-primary">
-              {formatEther(BigInt(market.totalBets || 0))} ETH
-            </div>
+            <div className="stat-value text-primary">{formatEther(BigInt(market.totalBets || 0))} ETH</div>
             <div className="stat-desc">{market.bettorsCount} participants</div>
           </div>
-          
+
           <div className="stat">
             <div className="stat-title">Above Threshold</div>
-            <div className="stat-value text-success">
-              {formatEther(BigInt(market.totalAboveBets || 0))} ETH
-            </div>
+            <div className="stat-value text-success">{formatEther(BigInt(market.totalAboveBets || 0))} ETH</div>
             <div className="stat-desc">
-              {market.totalBets > 0 
-                ? Math.round((Number(market.totalAboveBets) / Number(market.totalBets)) * 100) 
-                : 0}%
+              {market.totalBets > 0 ? Math.round((Number(market.totalAboveBets) / Number(market.totalBets)) * 100) : 0}%
             </div>
           </div>
-          
+
           <div className="stat">
             <div className="stat-title">Below Threshold</div>
-            <div className="stat-value text-error">
-              {formatEther(BigInt(market.totalBelowBets || 0))} ETH
-            </div>
+            <div className="stat-value text-error">{formatEther(BigInt(market.totalBelowBets || 0))} ETH</div>
             <div className="stat-desc">
-              {market.totalBets > 0 
-                ? Math.round((Number(market.totalBelowBets) / Number(market.totalBets)) * 100) 
-                : 0}%
+              {market.totalBets > 0 ? Math.round((Number(market.totalBelowBets) / Number(market.totalBets)) * 100) : 0}%
             </div>
           </div>
         </div>
@@ -112,24 +102,37 @@ export function MarketReaderWithPonder({ marketAddress, onMarketData }: MarketRe
         <div className="divider"></div>
 
         <div className="space-y-2">
-          <p><strong>Status:</strong> 
-            <span className={`badge ml-2 ${
-              market.status === "ACTIVE" ? "badge-success" : 
-              market.status === "RESOLVED" ? "badge-info" : "badge-error"
-            }`}>
+          <p>
+            <strong>Status:</strong>
+            <span
+              className={`badge ml-2 ${
+                market.status === "ACTIVE"
+                  ? "badge-success"
+                  : market.status === "RESOLVED"
+                    ? "badge-info"
+                    : "badge-error"
+              }`}
+            >
               {market.status}
             </span>
           </p>
-          <p><strong>Threshold:</strong> {market.transactionThreshold} transactions</p>
-          <p><strong>Deadline:</strong> {new Date(Number(market.deadline) * 1000).toLocaleString()}</p>
+          <p>
+            <strong>Threshold:</strong> {market.transactionThreshold} transactions
+          </p>
+          <p>
+            <strong>Deadline:</strong> {new Date(Number(market.deadline) * 1000).toLocaleString()}
+          </p>
           {market.actualTransactionCount && (
-            <p><strong>Actual Count:</strong> {market.actualTransactionCount}</p>
+            <p>
+              <strong>Actual Count:</strong> {market.actualTransactionCount}
+            </p>
           )}
           {market.winningType && (
-            <p><strong>Winner:</strong> 
-              <span className={`badge ml-2 ${
-                market.winningType === "ABOVE_THRESHOLD" ? "badge-success" : "badge-error"
-              }`}>
+            <p>
+              <strong>Winner:</strong>
+              <span
+                className={`badge ml-2 ${market.winningType === "ABOVE_THRESHOLD" ? "badge-success" : "badge-error"}`}
+              >
                 {market.winningType.replace("_", " ")}
               </span>
             </p>

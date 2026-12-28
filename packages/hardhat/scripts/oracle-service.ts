@@ -27,24 +27,6 @@ const GET_RESOLVABLE_MARKETS = `
   }
 `;
 
-// GraphQL query to get market bets for Intuition check
-const GET_MARKET_BETTORS = `
-  query GetMarketBettors($marketAddress: String!) {
-    bets(where: { marketAddress: $marketAddress }) {
-      items {
-        bettor
-        betType
-        amount
-      }
-    }
-  }
-`;
-
-interface IntuitionAPIResponse {
-  address: string;
-  transactionCount: number;
-}
-
 async function fetchFromPonder(query: string, variables: any) {
   try {
     const response = await axios.post(PONDER_URL, {

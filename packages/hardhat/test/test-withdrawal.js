@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS script run directly by Node */
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
 

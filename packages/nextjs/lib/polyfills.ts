@@ -1,5 +1,5 @@
 // Polyfills for server-side rendering
-if (typeof window === 'undefined') {
+if (typeof window === "undefined") {
   // Create a minimal mock for indexedDB that doesn't trigger callbacks
   // @ts-ignore
   globalThis.indexedDB = globalThis.indexedDB || {
@@ -9,17 +9,17 @@ if (typeof window === 'undefined') {
       onsuccess: null,
       onerror: null,
       onupgradeneeded: null,
-      readyState: 'pending'
+      readyState: "pending",
     }),
     deleteDatabase: () => ({ onsuccess: null, onerror: null }),
-    cmp: () => 0
+    cmp: () => 0,
   };
-  
-  // @ts-ignore  
+
+  // @ts-ignore
   globalThis.crypto = globalThis.crypto || {
-    randomUUID: () => 'mock-uuid',
+    randomUUID: () => "mock-uuid",
     getRandomValues: (arr: any) => arr,
-    subtle: {}
+    subtle: {},
   };
 
   // @ts-ignore

@@ -65,7 +65,9 @@ export default function PredictionMarkets() {
     contractName: "PredictionMarketFactory",
     functionName: "getMarketInfoByAddress",
     args: [firstMarketAddress],
-    enabled: !!firstMarketAddress,
+    query: {
+      enabled: !!firstMarketAddress,
+    },
   });
 
   // REMOVED: getMarketDetails function - we now use only real data from MarketReader components

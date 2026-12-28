@@ -27,11 +27,6 @@ export default function OraclePage() {
     functionName: "totalFundsDistributed",
   });
 
-  const { data: isDataFresh } = useScaffoldReadContract({
-    contractName: "PredictionMarketOracle",
-    functionName: "isDataFresh",
-  });
-
   // Fetch live API data
   useEffect(() => {
     const fetchApiData = async () => {
